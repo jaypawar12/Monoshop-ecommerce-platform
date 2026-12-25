@@ -1,0 +1,65 @@
+/* ============================================================
+   THEMED SCROLLBARS — Red brand (global + per-area)
+   ============================================================ */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary-light);
+  border-radius: 999px;
+  border: 2px solid var(--bg);
+  transition: background 0.2s;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+::-webkit-scrollbar-thumb:active { background: var(--primary-dark); }
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary) var(--primary-light);
+}
+
+/* ---------- Dashboard scroll lists + modal ---------- */
+.dash-list-scroll::-webkit-scrollbar,
+.modal-box::-webkit-scrollbar {
+  width: 6px;
+}
+.dash-list-scroll::-webkit-scrollbar-track,
+.modal-box::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-radius: 999px;
+}
+.dash-list-scroll::-webkit-scrollbar-thumb,
+.modal-box::-webkit-scrollbar-thumb {
+  background: var(--primary-light);
+  border-radius: 999px;
+}
+
+/* ---------- Table horizontal scroll ---------- */
+.table-wrap::-webkit-scrollbar {
+  height: 8px;
+}
+.table-wrap::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-radius: 999px;
+}
+.table-wrap::-webkit-scrollbar-thumb {
+  background: var(--primary-light);
+  border-radius: 999px;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar::-webkit-scrollbar-thumb {
+  background: var(--primary-light);
+  border-radius: 999px;
+}

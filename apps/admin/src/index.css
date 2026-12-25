@@ -1,0 +1,9 @@
+@import "../../../packages/ui/src/theme.css";
+@import "./styles/common.css";
+@import "./styles/layout.css";
+@import "./styles/dashboard.css";
+@import "./styles/auth.css";
+@import "./styles/catalog.css";
+@import "./styles/table.css";
+@import "./styles/orders.css";
+@import "./styles/scrollbars.css";

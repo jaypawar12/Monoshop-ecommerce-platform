@@ -1,0 +1,358 @@
+/* ============================================================
+   CART — cart list, checkout, order success, approval popup
+   ============================================================ */
+
+.cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.cart-item {
+  display: grid;
+  grid-template-columns: 90px 1fr auto auto auto;
+  gap: 20px;
+  align-items: center;
+  background: var(--surface);
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.cart-item img {
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+.cart-item h3 { margin: 0 0 4px; font-size: 16px; }
+.cart-item p {
+  margin: 0;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.cart-item strong {
+  font-size: 18px;
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.cart-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 32px;
+  padding: 20px 24px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.cart-summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 16px;
+}
+.cart-summary strong {
+  font-size: 24px;
+  color: var(--primary-dark);
+  font-weight: 800;
+}
+
+/* ---------- Checkout ---------- */
+.checkout {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.checkout h1 {
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+.checkout .form { max-width: none; }
+
+.order-summary {
+  background: var(--bg);
+  padding: 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  margin: 8px 0;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.summary-row.total {
+  border-top: 2px solid var(--border);
+  margin-top: 10px;
+  padding-top: 14px;
+  font-size: 18px;
+  color: var(--text);
+}
+.summary-row.total strong:last-child { color: var(--primary-dark); }
+
+/* ---------- Order Success ---------- */
+.success,
+.success-card {
+  max-width: 520px;
+  margin: 48px auto;
+  text-align: center;
+  padding: 44px 32px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+}
+.success h1,
+.success-card h1 {
+  color: var(--primary-dark);
+  font-size: 30px;
+  font-weight: 800;
+  margin: 0 0 10px;
+}
+.success p,
+.success-card p {
+  font-size: 15px;
+  margin: 8px 0;
+  color: var(--text-muted);
+}
+.success p strong,
+.success-card p strong {
+  color: var(--text);
+  font-size: 17px;
+}
+.success .btn { margin-top: 24px; }
+
+.success-icon {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 16px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.success-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Admin Approval Popup Modal ---------- */
+.approval-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(46, 29, 24, 0.52);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.approval-modal-box,
+.approval-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 30px 26px 26px;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.approval-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.approval-modal-close:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.approval-modal-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.approval-modal-icon.pending {
+  background: var(--warning-bg, #fef3c7);
+  color: var(--warning-text, #b45309);
+}
+
+.approval-modal-icon.rejected {
+  background: var(--danger-bg, #fee2e2);
+  color: var(--danger, #b91c1c);
+}
+
+.approval-modal-box h2,
+.approval-modal-card h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.approval-modal-desc,
+.approval-modal-text {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.approval-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.approval-alert.error {
+  background: var(--danger-bg, #fee2e2);
+  color: var(--danger, #b91c1c);
+  border: 1px solid #fecaca;
+}
+
+.approval-alert.success {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.approval-modal-form,
+.approval-modal-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.approval-modal-form label,
+.approval-modal-card form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.approval-modal-form textarea,
+.approval-modal-card form textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--bg);
+  color: var(--text);
+  resize: vertical;
+}
+
+.approval-modal-form textarea:focus,
+.approval-modal-card form textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--primary-50);
+}
+
+.approval-modal-card form .approval-modal-icon,
+.approval-modal-card form h2,
+.approval-modal-card form .approval-modal-text {
+  text-align: center;
+}
+
+.approval-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.approval-modal-form .approval-modal-actions,
+.approval-modal-card form .approval-modal-actions {
+  justify-content: flex-end;
+}
+
+@keyframes modalSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin {
+  animation: modalSpin 1s linear infinite;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .cart-item {
+    grid-template-columns: 70px 1fr;
+    gap: 12px;
+  }
+  .cart-item img {
+    width: 70px;
+    height: 70px;
+  }
+  .cart-item > *:nth-child(n + 3) { grid-column: 2; }
+  .cart-footer {
+    flex-direction: column;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .cart-summary { justify-content: space-between; }
+}
+
+@media (max-width: 520px) {
+  .approval-modal-box,
+  .approval-modal-card {
+    padding: 26px 20px 20px;
+  }
+
+  .approval-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .approval-modal-actions button {
+    width: 100%;
+  }
+}

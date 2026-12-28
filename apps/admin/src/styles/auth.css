@@ -10,28 +10,34 @@
   justify-content: center;
   padding: 28px 20px;
   overflow: hidden;
+  isolation: isolate;
 }
 
-.auth-page::before {
-  content: "";
+/* Blurred grocery background layer (imported directly in TSX) */
+.auth-bg-layer {
   position: fixed;
   inset: -12px;
-  background: url("https://lh3.googleusercontent.com/rd-gg/AATV_T6MAs3tWnsktV8DPjET4SLdmDcF3mVhoALJFWUIXGzNIoFZXbV4zIIGhhqe5OkP1rd2n8LhWuYQEu2CtfHtdabrcpaH4pzewgf7sKlU7z67PnhFZyG5ccRxVQXD9TZnfQ_ka1wWe26Me4O3sq4YgUzAgmaG1nNFDgQU6V-3BmsqMjEIrCi9mW-85mBIR26Dyy3GPpn1FhkNuyIV0VOPy0M6AQs1qHnMqzxYEuhAsy760oGl4jbpgaqyinBFtRvWjSgW3fK9WSvKA1q5CO7bL9t9iZhhbwqMoo3X0KdY4v4yspXige59-e3VIGsdD4Kp7dUb8QFswQS1-zy6LUO_Jduoz7jyu9fWtvSDnKCFr1Us4jYLowEKuKnnOyHF54ibFLLtzuxqnKRG9_Ubz1cDbRblRnixZ2qT6UBGnPcUP695C5zEczLX0XQx0jhf861NYFlaInqc3x5ijciph7X5Qt08LlFinbquJgirxkNJYvLG-XSbpUFWc6dTyxThiiPSAcSATE1W1bMsVtRnLmbmfWh36rkocw2-oMTmVGziTYjX_3yRms4YNPjvVzQjlPSUj0uzWZMGaAGSxZQzjvfYmCLuM2efZKJvtT6dsqms4hO-V57dQQ_mFgNBJj-FMfErn4NYDY2LrUdT2usVCfJ9qNMCyPeMx-yg-crDp29y8GgKqHtnbKVoWGS7YBkqBHrjwCKphuTVU_38FQwxND4DIueXfb4Hoc9so3rLIv9UpCOwebq4UXZMhSwtQb8Yx1s3xPy5YFtozlTSl1ZWcwlZ5LpMbnr67D9chNUH7kZlkxaoaydBWojwMRfWqgodKUch3BMpy8_h_k4of5gxGTRMBHAr8G_TN2I3GgZjvhBvFc0AuKbRT39pgERToAkBbm1QJlwFnjbQjlx8xYLZlMll74e1LN9dwZKnNtW7ZIeRCYXY_B1tbTtMX55gz0ris-P6Pis7bqB-OKNxngFxJs7Xqbj_-M7DaO8HyEFAfmI-jGy_2BlTp9IKTkW74fxD4QG3FMOLPr3f8tliRKwlpvFNLUHQwIJ4ho-kaFPBKsG_2VZBL8lkgfWngP7T9j6n7noHp048p7NE5XZUuxMmre8EMH1McprD3yx9URex7b1t6cl88V8_VuUaBNatDw2Z41aXXNH9sFP0jCXkVRksg6AWQV0MZvzF7DFSuyyq0JBvb1cIC3WQ6QDaFPCdBMx6r5OM3KAsR3a_iX_-_Lm7mOp_lIOE7Ju4paPZv1Wn3-YpW2OgWSBw67ShypPn2dgOXIsUbQNZimT1RlJXaAwbbcueLiexyqN1ga-v5Dc2UfuhP7yPDXpVOVeVlI61wXEvV7A0aC34BWNlkwaLN5u4a-vDeNQyl8o4lRlP29h5PeAgTmYMbmTt9wAJuBMWu9Fxi_xq6IK_Sbc3wsuZJV5GRQxCq-nqGEJctLd5hKCNV_-PwrEDHXHU9w4NidwtwE5mnjE6=s1344-rw")
-    center / cover no-repeat;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   filter: blur(8px);
   transform: scale(1.06);
   z-index: 0;
+  pointer-events: none;
 }
+
+/* Soft warm dark overlay for clean contrast */
 .auth-page::after {
   content: "";
   position: fixed;
   inset: 0;
   background: linear-gradient(
     135deg,
-    rgba(24, 24, 27, 0.72) 0%,
-    rgba(127, 29, 29, 0.52) 100%
+    rgba(46, 29, 24, 0.48) 0%,
+    rgba(153, 27, 27, 0.34) 100%
   );
   z-index: 1;
+  pointer-events: none;
 }
 
 .auth-shell {

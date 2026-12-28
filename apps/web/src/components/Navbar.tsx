@@ -1,17 +1,28 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { ShoppingBag, ShoppingCart, Menu, X, User, LogOut, MoveRight } from "lucide-react";
+import {
+  ShoppingBag,
+  ShoppingCart,
+  Menu,
+  X,
+  User,
+  LogOut,
+  MoveRight,
+  Users,
+} from "lucide-react";
 import { CATEGORIES } from "@mono/types";
 import { fetchCategories } from "@mono/api-client";
 import { useCart } from "../context/CartContext";
 import { useUserAuth } from "../context/UserAuthContext";
 
 export default function Navbar() {
-  const { count } = useCart();
+  const { count, clearCart } = useCart();
   const { user, logout } = useUserAuth();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<string[]>(CATEGORIES);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const isHandler = user?.role === "COMMUNITY_HANDLER";
 
   useEffect(() => {
     fetchCategories()
@@ -31,6 +42,7 @@ export default function Navbar() {
   const closeMenu = () => setMenuOpen(false);
 
   const handleLogout = () => {
+    clearCart();
     logout();
     closeMenu();
     navigate("/");
@@ -56,6 +68,13 @@ export default function Navbar() {
           <NavLink to="/shop" className="nav-link-text">
             Shop All
           </NavLink>
+
+          {isHandler && (
+            <NavLink to="/handler" className="nav-link-text">
+              <Users size={14} style={{ marginRight: 4, verticalAlign: "-2px" }} />
+              Handler Panel
+            </NavLink>
+          )}
 
           <Link to="/cart" className="cart-link" onClick={closeMenu}>
             <ShoppingCart size={16} />
@@ -130,7 +149,7 @@ export default function Navbar() {
                 </NavLink>
               ))}
 
-              <div className="mobile-menu-section">Shop & Orders</div>
+              <div className="mobile-menu-section">Shop &amp; Orders</div>
               <NavLink to="/shop" onClick={closeMenu}>
                 Shop All
               </NavLink>
@@ -140,6 +159,15 @@ export default function Navbar() {
               <NavLink to="/track" onClick={closeMenu}>
                 Track Order
               </NavLink>
+
+              {isHandler && (
+                <>
+                  <div className="mobile-menu-section">Community Handler</div>
+                  <NavLink to="/handler" onClick={closeMenu}>
+                    Handler Panel
+                  </NavLink>
+                </>
+              )}
 
               <div className="mobile-menu-section">Account</div>
               {user ? (

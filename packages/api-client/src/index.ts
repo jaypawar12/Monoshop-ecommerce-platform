@@ -1,10 +1,16 @@
 import type {
+  Area,
+  AreaCycleSummary,
+  AreaSchedule,
+  AreaScheduleStatus,
   Product,
   Order,
   OrderStatus,
+  ScheduleOverride,
   User,
   UserApprovalStatus,
   UserRole,
+  WeekDay,
 } from '@mono/types';
 
 export const API_BASE = 'http://localhost:3001';
@@ -41,7 +47,7 @@ export async function reapplyUserApproval(
 
 export async function updateUserProfile(
   id: string,
-  data: { name?: string; phone?: string; address?: string }
+  data: { name?: string; phone?: string; address?: string; area?: Area }
 ): Promise<{ ok: boolean; user: User }> {
   return request(`/users/${encodeURIComponent(id)}`, {
     method: 'PUT',
@@ -58,7 +64,14 @@ export async function sendUserHeartbeat(id: string): Promise<{ ok: boolean; last
 export async function adminLogin(
   email: string,
   password: string
-): Promise<{ ok: boolean; email: string }> {
+): Promise<{
+  ok: boolean;
+  email: string;
+  role: UserRole;
+  area?: Area | null;
+  name?: string;
+  id?: string;
+}> {
   return request('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
@@ -69,6 +82,7 @@ export async function userSignup(data: {
   name: string;
   email: string;
   phone: string;
+  area: Area;
   password: string;
 }): Promise<{ ok: boolean; pendingApproval?: boolean; message?: string; user: User }> {
   return request('/auth/signup', {
@@ -87,28 +101,115 @@ export async function userLogin(
   });
 }
 
-export async function fetchAdminUsers(status?: UserApprovalStatus): Promise<User[]> {
-  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+export async function fetchAdminUsers(params?: {
+  status?: UserApprovalStatus;
+  area?: Area;
+  role?: UserRole;
+  stage?: 'handler';
+}): Promise<User[]> {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set('status', params.status);
+  if (params?.area) qs.set('area', params.area);
+  if (params?.role) qs.set('role', params.role);
+  if (params?.stage) qs.set('stage', params.stage);
+  const query = qs.toString() ? `?${qs.toString()}` : '';
   return request(`/admin/users${query}`);
 }
 
 export async function updateUserApproval(
   id: string,
-  status: UserApprovalStatus
+  status: UserApprovalStatus,
+  actor?: {
+    role?: UserRole;
+    area?: Area | null;
+    email?: string | null;
+    assignedHandlerId?: string;
+    assignedHandlerName?: string;
+  }
 ): Promise<{ ok: boolean; user: User }> {
   return request(`/admin/users/${encodeURIComponent(id)}/approval`, {
     method: 'PATCH',
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({
+      status,
+      actorRole: actor?.role,
+      actorArea: actor?.area,
+      actorEmail: actor?.email,
+      assignedHandlerId: actor?.assignedHandlerId,
+      assignedHandlerName: actor?.assignedHandlerName,
+    }),
   });
 }
 
 export async function updateUserRole(
   id: string,
-  role: UserRole
+  role: UserRole,
+  actorRole?: UserRole
 ): Promise<{ ok: boolean; user: User }> {
   return request(`/admin/users/${encodeURIComponent(id)}/role`, {
     method: 'PATCH',
-    body: JSON.stringify({ role }),
+    body: JSON.stringify({ role, actorRole }),
+  });
+}
+
+export async function updateUserArea(
+  id: string,
+  area: Area,
+  actorRole?: UserRole
+): Promise<{ ok: boolean; user: User }> {
+  return request(`/admin/users/${encodeURIComponent(id)}/area`, {
+    method: 'PATCH',
+    body: JSON.stringify({ area, actorRole }),
+  });
+}
+
+export async function createAdminAccount(data: {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  area?: Area;
+  role?: 'ADMIN' | 'SUPER_ADMIN';
+  actorRole?: UserRole;
+}): Promise<{ ok: boolean; user: User }> {
+  return request('/admin/create-admin', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function fetchAreaSchedules(): Promise<AreaSchedule[]> {
+  return request('/area-schedules');
+}
+
+export async function fetchAreaScheduleStatus(
+  area: Area
+): Promise<AreaScheduleStatus> {
+  return request(`/area-schedules/${encodeURIComponent(area)}/status`);
+}
+
+export async function fetchAreaCycles(
+  area: Area
+): Promise<AreaCycleSummary[]> {
+  return request(`/area-schedules/${encodeURIComponent(area)}/cycles`);
+}
+
+export async function saveAreaSchedule(
+  area: Area,
+  payload: {
+    enabled: boolean;
+    startDay: WeekDay;
+    startTime: string;
+    endDay: WeekDay;
+    endTime: string;
+    override: ScheduleOverride;
+    actorRole?: UserRole;
+    actorArea?: Area | null;
+    actorEmail?: string | null;
+  }
+): Promise<{ ok: boolean; schedule: AreaSchedule; status: AreaScheduleStatus }> {
+  return request(`/area-schedules/${encodeURIComponent(area)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
   });
 }
 
@@ -151,7 +252,7 @@ export async function fetchOrder(id: string): Promise<Order> {
 }
 
 export async function createOrder(
-  data: Omit<Order, 'id' | 'status' | 'createdAt'>
+  data: Omit<Order, 'id' | 'status' | 'createdAt'> & { userId?: string }
 ): Promise<Order> {
   return request('/orders', {
     method: 'POST',

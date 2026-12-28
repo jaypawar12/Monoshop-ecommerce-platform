@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ShoppingBag,
   Mail,
@@ -10,29 +10,34 @@ import {
   PackageCheck,
   Activity,
   ShieldCheck,
-} from 'lucide-react';
-import { adminLogin } from '@mono/api-client';
-import { useAuth } from '../context/AuthContext';
+} from "lucide-react";
+import { adminLogin } from "@mono/api-client";
+import { useAuth } from "../context/AuthContext";
+import authBgImg from "../assets/images/auth-bg-img.webp";
 
 export default function Login() {
   const nav = useNavigate();
   const { login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
     try {
       const res = await adminLogin(email.trim(), password);
-      login(res.email);
-      nav('/dashboard');
+      if (res.role !== "ADMIN" && res.role !== "SUPER_ADMIN") {
+        setError("Only Admin and Super Admin accounts can sign in here.");
+        return;
+      }
+      login(res.email, res.role, res.area ?? null);
+      nav("/dashboard");
     } catch (err) {
-      setError((err as Error).message || 'Login failed');
+      setError((err as Error).message || "Login failed");
     } finally {
       setLoading(false);
     }
@@ -40,6 +45,10 @@ export default function Login() {
 
   return (
     <div className="auth-page admin-auth-page">
+      <div
+        className="auth-bg-layer"
+        style={{ backgroundImage: `url(${authBgImg})` }}
+      />
       <div className="auth-shell admin-auth-shell">
         {/* Left Showcase Panel */}
         <div className="auth-side-panel admin-auth-panel">
@@ -55,11 +64,13 @@ export default function Login() {
             </div>
 
             <div className="auth-side-hero">
-              <span className="auth-eyebrow admin-auth-badge">Operations Console</span>
+              <span className="auth-eyebrow admin-auth-badge">
+                Operations Console
+              </span>
               <h2>Manage catalog, stock, and live fulfillment.</h2>
               <p>
-                Sign in with an authorized administrator account to update pricing,
-                monitor orders, and oversee store health.
+                Sign in with an authorized Admin or Super Admin account to
+                monitor users, approve requests, and oversee store health.
               </p>
             </div>
 
@@ -102,7 +113,7 @@ export default function Login() {
           <div className="auth-form-inner">
             <div className="auth-brand">
               <h1>MonoShop Admin</h1>
-              <p>Sign in to manage catalog &amp; orders</p>
+              <p>Sign in to manage catalog, users &amp; orders</p>
             </div>
 
             {error && <div className="auth-error">{error}</div>}
@@ -114,7 +125,7 @@ export default function Login() {
                   <Mail size={17} className="auth-input-icon" />
                   <input
                     value={email}
-                    onChange={e => setEmail(e.target.value)}
+                    onChange={(e) => setEmail(e.target.value)}
                     type="email"
                     placeholder="admin@shop.com"
                     required
@@ -128,15 +139,15 @@ export default function Login() {
                   <Lock size={17} className="auth-input-icon" />
                   <input
                     value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    type={showPass ? 'text' : 'password'}
+                    onChange={(e) => setPassword(e.target.value)}
+                    type={showPass ? "text" : "password"}
                     placeholder="Enter password"
                     required
                   />
                   <button
                     type="button"
                     className="auth-eye-btn"
-                    onClick={() => setShowPass(prev => !prev)}
+                    onClick={() => setShowPass((prev) => !prev)}
                     aria-label="Toggle password visibility"
                   >
                     {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -144,8 +155,12 @@ export default function Login() {
                 </div>
               </label>
 
-              <button className="btn btn-primary btn-lg auth-submit" type="submit" disabled={loading}>
-                {loading ? 'Logging in...' : 'Login'}
+              <button
+                className="btn btn-primary btn-lg auth-submit"
+                type="submit"
+                disabled={loading}
+              >
+                {loading ? "Logging in..." : "Login"}
                 {!loading && <ArrowRight size={16} />}
               </button>
             </form>

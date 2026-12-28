@@ -1,92 +1,74 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import {
-  Check,
-  ChevronDown,
+  Activity,
   MapPin,
   RefreshCw,
   Shield,
   ShieldCheck,
-  User as UserIcon,
+  SlidersHorizontal,
+  UserCheck,
   X,
-} from 'lucide-react';
-import type { User, UserApprovalStatus, UserRole } from '@mono/types';
+} from "lucide-react";
+import {
+  AREAS,
+  type Area,
+  type User,
+  type UserApprovalStatus,
+  type UserRole,
+} from "@mono/types";
 import {
   fetchAdminUsers,
   updateUserApproval,
+  updateUserArea,
   updateUserRole,
-} from '@mono/api-client';
+} from "@mono/api-client";
+import UsersTable from "../../../../packages/ui/src/components/UsersTable";
+import FilterSidePanel, {
+  FilterSection,
+} from "../../../../packages/ui/src/components/FilterSidePanel";
+import { useAuth } from "../context/AuthContext";
 
-type FilterTab = 'ALL' | 'ONLINE' | UserApprovalStatus;
+type FilterTab = "ALL" | "ONLINE" | UserApprovalStatus;
+type RoleFilterTab = "ALL" | UserRole;
 
-const FILTER_TABS: FilterTab[] = ['ALL', 'ONLINE', 'PENDING', 'APPROVED', 'REJECTED'];
+const FILTER_TABS: { value: FilterTab; label: string }[] = [
+  { value: "ALL", label: "All" },
+  { value: "ONLINE", label: "Online" },
+  { value: "PENDING_ADMIN", label: "Pending Admin" },
+  { value: "PENDING_HANDLER", label: "Pending Handler" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED_ADMIN", label: "Rejected (Admin)" },
+  { value: "REJECTED_HANDLER", label: "Rejected (Handler)" },
+];
 
-function getStatusClass(status: UserApprovalStatus): string {
-  if (status === 'APPROVED') return 'stock-pill in';
-  if (status === 'REJECTED') return 'stock-pill out';
-  return 'stock-pill low';
-}
-
-function formatLastSeen(lastSeenAt?: number | null): string {
-  if (!lastSeenAt) return 'Never';
-  const diffSec = Math.max(0, Math.floor((Date.now() - lastSeenAt) / 1000));
-  if (diffSec < 120) return 'Active now';
-  const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
-
-function ExpandableNote({ text }: { text?: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const [isOverflowing, setIsOverflowing] = useState(false);
-  const textRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = textRef.current;
-    if (!el || expanded) return;
-
-    const checkOverflow = () => {
-      setIsOverflowing(el.scrollHeight > el.clientHeight + 1);
-    };
-
-    checkOverflow();
-    window.addEventListener('resize', checkOverflow);
-    return () => window.removeEventListener('resize', checkOverflow);
-  }, [text, expanded]);
-
-  if (!text || !text.trim()) {
-    return <span className="dash-muted">—</span>;
-  }
-
-  return (
-    <div className="note-cell">
-      <div
-        ref={textRef}
-        className={`note-text ${expanded ? 'expanded' : 'clamped'}`}
-      >
-        {text}
-      </div>
-      {(isOverflowing || expanded) && (
-        <button
-          type="button"
-          className="note-toggle-btn"
-          onClick={() => setExpanded(prev => !prev)}
-        >
-          {expanded ? 'Show less' : 'View more'}
-        </button>
-      )}
-    </div>
-  );
-}
+const ROLE_TABS: { value: RoleFilterTab; label: string }[] = [
+  { value: "ALL", label: "All" },
+  { value: "USER", label: "Users" },
+  { value: "COMMUNITY_HANDLER", label: "Handlers" },
+  { value: "ADMIN", label: "Admins" },
+  { value: "SUPER_ADMIN", label: "Super Admins" },
+];
 
 export default function AdminUsersTab() {
   const [allUsers, setAllUsers] = useState<User[]>([]);
-  const [filter, setFilter] = useState<FilterTab>('ALL');
-  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<FilterTab>("ALL");
+  const [areaFilter, setAreaFilter] = useState<"ALL" | Area>("ALL");
+  const [roleFilter, setRoleFilter] = useState<RoleFilterTab>("ALL");
+  const [search, setSearch] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Accept & Assign Handler modal state
+  const [assignTarget, setAssignTarget] = useState<User | null>(null);
+  const [selectedHandlerId, setSelectedHandlerId] = useState("");
+  const [assignError, setAssignError] = useState<string | null>(null);
+  const [assigning, setAssigning] = useState(false);
+
+  const { email: currentEmail, role: storedRole, area: storedArea } = useAuth();
+  const isSuperAdmin = storedRole === "SUPER_ADMIN";
 
   async function loadUsers() {
     setLoading(true);
@@ -95,7 +77,7 @@ export default function AdminUsersTab() {
       const data = await fetchAdminUsers();
       setAllUsers(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load users');
+      setError(err instanceof Error ? err.message : "Failed to load users");
     } finally {
       setLoading(false);
     }
@@ -109,78 +91,238 @@ export default function AdminUsersTab() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!assignTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeAssignModal();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [assignTarget]);
+
+  const handlers = useMemo(
+    () => allUsers.filter((u) => (u.role ?? "USER") === "COMMUNITY_HANDLER"),
+    [allUsers],
+  );
+
+  const sortedHandlersForTarget = useMemo(() => {
+    if (!assignTarget?.area) return handlers;
+    return [...handlers].sort((a, b) => {
+      const aMatch = a.area === assignTarget.area ? 0 : 1;
+      const bMatch = b.area === assignTarget.area ? 0 : 1;
+      return aMatch - bMatch;
+    });
+  }, [handlers, assignTarget]);
+
+  function openAssignModal(targetUser: User) {
+    setAssignTarget(targetUser);
+    setAssignError(null);
+    const preferred =
+      targetUser.assignedHandlerId ||
+      handlers.find((h) => h.area === targetUser.area)?.id ||
+      handlers[0]?.id ||
+      "";
+    setSelectedHandlerId(preferred);
+  }
+
+  function closeAssignModal() {
+    setAssignTarget(null);
+    setSelectedHandlerId("");
+    setAssignError(null);
+  }
+
+  async function handleConfirmAssign(e: FormEvent) {
+    e.preventDefault();
+    if (!assignTarget) return;
+    if (!selectedHandlerId) {
+      setAssignError("Please select a Community Handler to assign.");
+      return;
+    }
+
+    const chosen = handlers.find((h) => h.id === selectedHandlerId);
+    if (!chosen) {
+      setAssignError("Selected handler not found.");
+      return;
+    }
+
+    setAssigning(true);
+    setAssignError(null);
+    try {
+      await updateUserApproval(assignTarget.id, "PENDING_HANDLER", {
+        role: storedRole,
+        area: storedArea,
+        email: currentEmail,
+        assignedHandlerId: chosen.id,
+        assignedHandlerName: chosen.name,
+      });
+      closeAssignModal();
+      await loadUsers();
+    } catch (err) {
+      setAssignError(
+        err instanceof Error ? err.message : "Failed to assign handler",
+      );
+    } finally {
+      setAssigning(false);
+    }
+  }
+
   async function handleDecision(userId: string, status: UserApprovalStatus) {
     setBusyId(userId);
     setError(null);
     try {
-      await updateUserApproval(userId, status);
+      await updateUserApproval(userId, status, {
+        role: storedRole,
+        area: storedArea,
+        email: currentEmail,
+      });
       await loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update approval status');
+      setError(
+        err instanceof Error ? err.message : "Failed to update approval status",
+      );
     } finally {
       setBusyId(null);
     }
   }
 
   async function handleRoleChange(userId: string, role: UserRole) {
+    if (!isSuperAdmin && (role === "ADMIN" || role === "SUPER_ADMIN")) {
+      setError("Only Super Admin can assign Admin or Super Admin roles.");
+      return;
+    }
     setBusyId(userId);
     setError(null);
     try {
-      await updateUserRole(userId, role);
+      await updateUserRole(userId, role, storedRole);
       await loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update user role');
+      setError(
+        err instanceof Error ? err.message : "Failed to update user role",
+      );
     } finally {
       setBusyId(null);
     }
   }
 
+  async function handleAreaChange(userId: string, area: Area) {
+    setBusyId(userId);
+    setError(null);
+    try {
+      await updateUserArea(userId, area, storedRole);
+      await loadUsers();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to update user area",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function resetFilters() {
+    setFilter("ALL");
+    setAreaFilter("ALL");
+    setRoleFilter("ALL");
+  }
+
+  const activeFilterCount =
+    (roleFilter !== "ALL" ? 1 : 0) +
+    (filter !== "ALL" ? 1 : 0) +
+    (areaFilter !== "ALL" ? 1 : 0);
+
   const counts = useMemo(() => {
-    let pending = 0;
+    let pendingAdmin = 0;
+    let pendingHandler = 0;
     let approved = 0;
-    let rejected = 0;
+    let rejectedAdmin = 0;
+    let rejectedHandler = 0;
     let online = 0;
+    const byRole: Record<RoleFilterTab, number> = {
+      ALL: allUsers.length,
+      USER: 0,
+      COMMUNITY_HANDLER: 0,
+      ADMIN: 0,
+      SUPER_ADMIN: 0,
+    };
 
     for (const u of allUsers) {
-      const st = u.approvalStatus ?? 'PENDING';
-      if (st === 'PENDING') pending += 1;
-      else if (st === 'APPROVED') approved += 1;
-      else if (st === 'REJECTED') rejected += 1;
+      const st: UserApprovalStatus = u.approvalStatus ?? "PENDING_ADMIN";
+      const r: UserRole = u.role ?? "USER";
+      byRole[r] += 1;
+      if (st === "PENDING_ADMIN") pendingAdmin += 1;
+      else if (st === "PENDING_HANDLER") pendingHandler += 1;
+      else if (st === "APPROVED") approved += 1;
+      else if (st === "REJECTED_ADMIN") rejectedAdmin += 1;
+      else if (st === "REJECTED_HANDLER") rejectedHandler += 1;
       if (u.isOnline) online += 1;
     }
 
-    return { total: allUsers.length, pending, approved, rejected, online };
+    return {
+      total: allUsers.length,
+      pendingAdmin,
+      pendingHandler,
+      approved,
+      rejectedAdmin,
+      rejectedHandler,
+      online,
+      byRole,
+    };
   }, [allUsers]);
+
+  const statusCountMap: Record<FilterTab, number> = {
+    ALL: counts.total,
+    ONLINE: counts.online,
+    PENDING_ADMIN: counts.pendingAdmin,
+    PENDING_HANDLER: counts.pendingHandler,
+    APPROVED: counts.approved,
+    REJECTED_ADMIN: counts.rejectedAdmin,
+    REJECTED_HANDLER: counts.rejectedHandler,
+  };
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return allUsers.filter(u => {
-      const st = u.approvalStatus ?? 'PENDING';
-      if (filter === 'ONLINE' && !u.isOnline) return false;
-      if (filter !== 'ALL' && filter !== 'ONLINE' && st !== filter) return false;
+    return allUsers.filter((u) => {
+      const st: UserApprovalStatus = u.approvalStatus ?? "PENDING_ADMIN";
+      const r: UserRole = u.role ?? "USER";
+      if (filter === "ONLINE" && !u.isOnline) return false;
+      if (filter !== "ALL" && filter !== "ONLINE" && st !== filter)
+        return false;
+      if (areaFilter !== "ALL" && u.area !== areaFilter) return false;
+      if (roleFilter !== "ALL" && r !== roleFilter) return false;
       if (!q) return true;
       return (
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         u.phone.toLowerCase().includes(q) ||
-        (u.role ?? 'USER').toLowerCase().includes(q) ||
-        (u.approvalNote ?? '').toLowerCase().includes(q)
+        (u.area ?? "").toLowerCase().includes(q) ||
+        r.toLowerCase().includes(q) ||
+        (u.assignedHandlerName ?? "").toLowerCase().includes(q) ||
+        (u.approvalNote ?? "").toLowerCase().includes(q)
       );
     });
-  }, [allUsers, filter, search]);
+  }, [allUsers, filter, areaFilter, roleFilter, search]);
+
+  const activeRoleLabel =
+    ROLE_TABS.find((t) => t.value === roleFilter)?.label ?? roleFilter;
+  const activeStatusLabel =
+    FILTER_TABS.find((t) => t.value === filter)?.label ?? filter;
 
   return (
     <section className="page">
       <div className="admin-header">
         <div>
-          <span className="cat-badge">Access Control</span>
+          <span className="cat-badge">
+            {isSuperAdmin ? "Super Admin Control" : "Admin Access Control"}
+          </span>
           <h1>User Management</h1>
-          <p className="admin-subtitle">
-            All registered accounts stay visible here; approvals and roles update without removing users.
-          </p>
         </div>
 
         <div className="header-actions">
+          {isSuperAdmin && (
+            <Link to="/admins" className="btn btn-sm btn-primary">
+              <ShieldCheck size={15} /> Manage Admins
+            </Link>
+          )}
           <button
             type="button"
             className="btn btn-sm"
@@ -194,20 +336,20 @@ export default function AdminUsersTab() {
 
       <div className="stats-grid">
         <div className="stat-card">
-          <div className="stat-label">Total Users</div>
+          <div className="stat-label">Total Accounts</div>
           <div className="stat-value">{counts.total}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Active Now</div>
-          <div className="stat-value success">{counts.online}</div>
+          <div className="stat-label">Pending Admin</div>
+          <div className="stat-value warn">{counts.pendingAdmin}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Pending Approval</div>
-          <div className="stat-value warn">{counts.pending}</div>
+          <div className="stat-label">Waiting Handler</div>
+          <div className="stat-value">{counts.pendingHandler}</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Approved</div>
-          <div className="stat-value">{counts.approved}</div>
+          <div className="stat-value success">{counts.approved}</div>
         </div>
       </div>
 
@@ -215,137 +357,238 @@ export default function AdminUsersTab() {
         <input
           type="search"
           className="search-input"
-          placeholder="Search by name, email, phone, role, or note..."
+          placeholder="Search name, email, phone, area, role, note..."
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={(e) => setSearch(e.target.value)}
         />
 
-        <div className="filter-chips">
-          {FILTER_TABS.map(tab => (
-            <button
-              key={tab}
-              type="button"
-              className={`chip ${filter === tab ? 'active' : ''}`}
-              onClick={() => setFilter(tab)}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          className={`filter-trigger-btn ${activeFilterCount > 0 ? "has-active" : ""}`}
+          onClick={() => setFiltersOpen(true)}
+        >
+          <SlidersHorizontal size={15} />
+          <span>Filters</span>
+          {activeFilterCount > 0 && (
+            <span className="filter-panel-badge">{activeFilterCount}</span>
+          )}
+        </button>
       </div>
+
+      {activeFilterCount > 0 && (
+        <div className="active-filters-bar">
+          {roleFilter !== "ALL" && (
+            <span className="active-filter-tag">
+              Role: {activeRoleLabel}
+              <button
+                type="button"
+                aria-label="Remove role filter"
+                onClick={() => setRoleFilter("ALL")}
+              >
+                <X size={13} />
+              </button>
+            </span>
+          )}
+          {filter !== "ALL" && (
+            <span className="active-filter-tag">
+              Status: {activeStatusLabel}
+              <button
+                type="button"
+                aria-label="Remove status filter"
+                onClick={() => setFilter("ALL")}
+              >
+                <X size={13} />
+              </button>
+            </span>
+          )}
+          {areaFilter !== "ALL" && (
+            <span className="active-filter-tag">
+              Area: {areaFilter}
+              <button
+                type="button"
+                aria-label="Remove area filter"
+                onClick={() => setAreaFilter("ALL")}
+              >
+                <X size={13} />
+              </button>
+            </span>
+          )}
+          <button
+            type="button"
+            className="active-filters-clear"
+            onClick={resetFilters}
+          >
+            Clear all
+          </button>
+        </div>
+      )}
 
       {error && <div className="error">{error}</div>}
 
-      {loading && allUsers.length === 0 ? (
-        <div className="panel">
-          <p className="dash-muted">Loading users...</p>
-        </div>
-      ) : filteredUsers.length === 0 ? (
-        <div className="panel">
-          <p className="dash-muted">No users found for {filter}.</p>
-        </div>
-      ) : (
-        <div className="table-wrap">
-          <table className="table users-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Role</th>
-                <th>Approval Note</th>
-                <th>Activity</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredUsers.map(user => {
-                const status = user.approvalStatus ?? 'PENDING';
-                const role: UserRole = user.role ?? 'USER';
-                const isBusy = busyId === user.id;
+      <UsersTable
+        users={filteredUsers}
+        loading={loading}
+        busyId={busyId}
+        mode="admin"
+        isSuperAdmin={isSuperAdmin}
+        currentEmail={currentEmail}
+        onDecision={(id, status) => void handleDecision(id, status)}
+        onAssignHandler={openAssignModal}
+        onRoleChange={(id, role) => void handleRoleChange(id, role)}
+        onAreaChange={(id, area) => void handleAreaChange(id, area)}
+      />
 
-                return (
-                  <tr key={user.id}>
-                    <td className="col-user">
-                      <strong>{user.name}</strong>
-                      {user.address && (
-                        <div className="user-sub-address">
-                          <MapPin size={12} />
-                          <span>{user.address}</span>
-                        </div>
-                      )}
-                    </td>
-                    <td>{user.email}</td>
-                    <td className="col-nowrap">{user.phone}</td>
-                    <td className="col-nowrap">
-                      <div className={`role-select-wrap ${role === 'ADMIN' ? 'admin' : 'user'}`}>
-                        {role === 'ADMIN' ? (
-                          <Shield size={13} className="role-icon" />
-                        ) : (
-                          <UserIcon size={13} className="role-icon" />
-                        )}
-                        <select
-                          className="role-select"
-                          value={role}
-                          disabled={isBusy}
-                          aria-label={`Change role for ${user.name}`}
-                          onChange={e =>
-                            void handleRoleChange(user.id, e.target.value as UserRole)
-                          }
-                        >
-                          <option value="USER">USER</option>
-                          <option value="ADMIN">ADMIN</option>
-                        </select>
-                        <ChevronDown size={13} className="role-chevron" />
-                      </div>
-                    </td>
-                    <td className="note-col">
-                      <ExpandableNote text={user.approvalNote} />
-                    </td>
-                    <td className="col-nowrap">
-                      <span className={user.isOnline ? 'stock-pill in' : 'dash-muted'}>
-                        {formatLastSeen(user.lastSeenAt)}
-                      </span>
-                    </td>
-                    <td className="col-nowrap">
-                      <span className={getStatusClass(status)}>{status}</span>
-                    </td>
-                    <td className="col-nowrap">
-                      <div className="table-actions">
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          disabled={isBusy || status === 'APPROVED'}
-                          onClick={() => void handleDecision(user.id, 'APPROVED')}
-                        >
-                          <Check size={14} /> Approve
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger-outline"
-                          disabled={isBusy || status === 'REJECTED'}
-                          onClick={() => void handleDecision(user.id, 'REJECTED')}
-                        >
-                          <X size={14} /> Reject
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {/* Accept & Assign Community Handler Modal */}
+      {assignTarget && (
+        <div className="admin-modal-backdrop" onClick={closeAssignModal}>
+          <div
+            className="admin-modal-card"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="assign-handler-title"
+          >
+            <div className="admin-modal-head">
+              <div>
+                <h2 id="assign-handler-title">Accept &amp; Assign Handler</h2>
+                <p className="admin-subtitle">
+                  Send <strong>{assignTarget.name}</strong> (
+                  {assignTarget.area ?? "No Area"}) to a Community Handler for
+                  Step 2 final approval.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={closeAssignModal}
+                aria-label="Close modal"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmAssign} className="admin-modal-form">
+              {handlers.length === 0 ? (
+                <div className="error">
+                  No Community Handlers found yet. Promote a user to HANDLER
+                  first.
+                </div>
+              ) : (
+                <label>
+                  Select Community Handler
+                  <select
+                    value={selectedHandlerId}
+                    onChange={(e) => setSelectedHandlerId(e.target.value)}
+                    required
+                  >
+                    <option value="">-- Choose Handler --</option>
+                    {sortedHandlersForTarget.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.name} — {h.area ?? "No Area"}
+                        {h.area === assignTarget.area ? " (Matches Area)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {assignError && <div className="error">{assignError}</div>}
+
+              <div className="admin-modal-actions">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={closeAssignModal}
+                  disabled={assigning}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={assigning || handlers.length === 0}
+                >
+                  <UserCheck size={15} />{" "}
+                  {assigning ? "Assigning..." : "Accept & Assign"}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
+
+      <FilterSidePanel
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Filter Users"
+        subtitle={`Showing ${filteredUsers.length} of ${counts.total} accounts`}
+        activeCount={activeFilterCount}
+        onReset={resetFilters}
+        applyLabel={`Show ${filteredUsers.length} Results`}
+      >
+        <FilterSection label="Role" icon={<Shield size={13} />}>
+          <div className="filter-panel-chips">
+            {ROLE_TABS.map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                className={`filter-panel-chip ${roleFilter === tab.value ? "active" : ""}`}
+                onClick={() => setRoleFilter(tab.value)}
+              >
+                <span>{tab.label}</span>
+                <span className="filter-panel-chip-count">
+                  {counts.byRole[tab.value]}
+                </span>
+              </button>
+            ))}
+          </div>
+        </FilterSection>
+
+        <FilterSection label="Status" icon={<Activity size={13} />}>
+          <div className="filter-panel-chips">
+            {FILTER_TABS.map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                className={`filter-panel-chip ${filter === tab.value ? "active" : ""}`}
+                onClick={() => setFilter(tab.value)}
+              >
+                <span>{tab.label}</span>
+                <span className="filter-panel-chip-count">
+                  {statusCountMap[tab.value]}
+                </span>
+              </button>
+            ))}
+          </div>
+        </FilterSection>
+
+        <FilterSection label="Area" icon={<MapPin size={13} />}>
+          <select
+            className="filter-panel-select"
+            value={areaFilter}
+            aria-label="Filter by area"
+            onChange={(e) => setAreaFilter(e.target.value as "ALL" | Area)}
+          >
+            <option value="ALL">ALL AREAS</option>
+            {AREAS.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </FilterSection>
+      </FilterSidePanel>
 
       <div className="panel user-approval-note">
         <div className="meta-list">
           <p>
             <ShieldCheck size={18} />
             <span>
-              <strong>Active Now</strong> counts users who sent a heartbeat in the last 2 minutes.
-              Approving a user keeps them in the directory with status <strong>APPROVED</strong>.
+              <strong>2-Step Approval:</strong> Shoppers start as{" "}
+              <strong>PENDING ADMIN</strong>. Once you click{" "}
+              <strong>Assign Handler</strong>, they move to{" "}
+              <strong>PENDING HANDLER</strong>. Only after the Handler approves
+              them can they place orders.
             </span>
           </p>
         </div>

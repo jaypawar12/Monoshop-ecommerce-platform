@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { type Order, type Product } from "@mono/types";
-import { fetchOrders, fetchProducts, fetchCategories } from "@mono/api-client";
+import {
+  fetchOrders,
+  fetchProducts,
+  fetchCategories,
+} from "@mono/api-client";
 
 export default function Dashboard() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -30,7 +34,7 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    load();
+    void load();
   }, []);
 
   const stats = useMemo(() => {
@@ -58,7 +62,7 @@ export default function Dashboard() {
   }, [products, categories]);
 
   const recentOrders = orders;
-const lowStockItems = products.filter((p) => p.stock <= 5);
+  const lowStockItems = products.filter((p) => p.stock <= 5);
 
   return (
     <div>
@@ -70,7 +74,7 @@ const lowStockItems = products.filter((p) => p.stock <= 5);
           </p>
         </div>
         <div className="header-actions">
-          <button className="btn" onClick={load}>
+          <button className="btn" onClick={() => void load()}>
             Refresh
           </button>
           <Link to="/products" className="btn btn-primary">
@@ -164,7 +168,8 @@ const lowStockItems = products.filter((p) => p.stock <= 5);
                       <div className="cat-bar-label">
                         <span>{item.cat}</span>
                         <strong>
-                          {item.count} {item.count === 1 ? "item" : "items"} · {item.pct}%
+                          {item.count} {item.count === 1 ? "item" : "items"} ·{" "}
+                          {item.pct}%
                         </strong>
                       </div>
                       <div className="cat-bar-track">

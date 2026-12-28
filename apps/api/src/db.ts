@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Product, Order, User } from '@mono/types';
+import type { Product, Order, User, AreaSchedule } from '@mono/types';
 
 const DB_PATH = path.join(process.cwd(), 'db.json');
 
@@ -15,6 +15,7 @@ export interface DBData {
   orders: Order[];
   categories?: string[];
   users?: StoredUser[];
+  areaSchedules?: AreaSchedule[];
 }
 
 const SEED_PRODUCTS: Product[] = [
@@ -39,6 +40,9 @@ export async function readDB(): Promise<DBData> {
     if (!Array.isArray(data.users)) {
       data.users = [];
     }
+    if (!Array.isArray(data.areaSchedules)) {
+      data.areaSchedules = [];
+    }
     return data;
   } catch {
     const initial: DBData = {
@@ -46,6 +50,7 @@ export async function readDB(): Promise<DBData> {
       orders: [],
       categories: [...DEFAULT_CATEGORIES],
       users: [],
+      areaSchedules: [],
     };
     await fs.writeFile(DB_PATH, JSON.stringify(initial, null, 2));
     return initial;

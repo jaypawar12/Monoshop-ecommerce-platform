@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   Apple,
@@ -51,10 +51,10 @@ export default function Categories() {
   };
 
   useEffect(() => {
-    load();
+    void load();
   }, []);
 
-  const handleAdd = async (e: React.FormEvent) => {
+  const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
     const name = newCategory.trim();
     if (!name) return;
@@ -112,7 +112,7 @@ export default function Categories() {
   const totalHidden = products.filter((p) => p.isHidden).length;
   const totalInventoryValue = products.reduce(
     (s, p) => s + p.price * p.stock,
-    0
+    0,
   );
 
   return (
@@ -120,12 +120,12 @@ export default function Categories() {
       {/* Header */}
       <div className="admin-header">
         <div>
-          <h1>Categories Managment</h1>
+          <h1>Categories Management</h1>
           <p className="admin-subtitle">
             Add, manage & review product categories across your store
           </p>
         </div>
-        <button className="btn" onClick={load}>
+        <button className="btn" onClick={() => void load()}>
           <RefreshCw size={15} /> Refresh
         </button>
       </div>

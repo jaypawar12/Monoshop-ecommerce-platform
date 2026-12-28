@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   ShoppingBag,
@@ -13,8 +13,14 @@ import {
   Clock,
   CheckCircle2,
   User,
+  MapPin,
+  ChevronDown,
+  Search,
+  Check,
 } from 'lucide-react';
+import { AREAS, type Area } from '@mono/types';
 import { useUserAuth } from '../context/UserAuthContext';
+import authBgImg from '../assets/images/auth-bg-img.webp';
 
 type FromSource = string | { pathname?: string } | undefined;
 
@@ -31,6 +37,103 @@ function resolveFromPath(from: FromSource): string {
   return '/';
 }
 
+function AreaDropdown({
+  value,
+  onChange,
+}: {
+  value: Area | '';
+  onChange: (next: Area) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
+
+  const filteredAreas = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return AREAS;
+    return AREAS.filter(a => a.toLowerCase().includes(q));
+  }, [query]);
+
+  return (
+    <div className="area-dropdown" ref={wrapRef}>
+      <button
+        type="button"
+        className={`area-dropdown-trigger ${!value ? 'is-empty' : ''} ${
+          open ? 'is-open' : ''
+        }`}
+        onClick={() => setOpen(prev => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+      >
+        <MapPin size={17} className="auth-input-icon" />
+        <span className="area-dropdown-label">{value || 'Choose your area'}</span>
+        <ChevronDown
+          size={16}
+          className={`area-dropdown-chevron ${open ? 'rotate' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div className="area-dropdown-menu" role="listbox">
+          <div className="area-dropdown-search">
+            <Search size={14} className="area-search-icon" />
+            <input
+              type="text"
+              placeholder="Search area..."
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              autoFocus
+            />
+          </div>
+
+          <div className="area-dropdown-list">
+            {filteredAreas.length === 0 ? (
+              <div className="area-dropdown-empty">No area found</div>
+            ) : (
+              filteredAreas.map(item => {
+                const selected = item === value;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    className={`area-dropdown-option ${selected ? 'selected' : ''}`}
+                    onClick={() => {
+                      onChange(item);
+                      setOpen(false);
+                      setQuery('');
+                    }}
+                  >
+                    <span>{item}</span>
+                    {selected && <Check size={15} />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Signup() {
   const { signup } = useUserAuth();
@@ -41,6 +144,7 @@ export default function Signup() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [area, setArea] = useState<Area | ''>('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -53,6 +157,10 @@ export default function Signup() {
     setError('');
     setPendingMessage('');
 
+    if (!area) {
+      setError('Please select your area.');
+      return;
+    }
     if (password.length < 6) {
       setError('Password must be at least 6 characters.');
       return;
@@ -68,18 +176,20 @@ export default function Signup() {
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim(),
+        area,
         password,
       });
 
       const notice =
         typeof res === 'object' && res !== null && 'message' in res && typeof res.message === 'string'
           ? res.message
-          : 'Your account request has been sent to the admin. You can sign in once approved.';
+          : `Your account request for ${area} has been submitted. You can sign in once approved.`;
 
       setPendingMessage(notice);
       setName('');
       setEmail('');
       setPhone('');
+      setArea('');
       setPassword('');
       setConfirmPassword('');
     } catch (err) {
@@ -91,6 +201,11 @@ export default function Signup() {
 
   return (
     <div className="auth-page">
+      <div
+        className="auth-bg-layer"
+        style={{ backgroundImage: `url(${authBgImg})` }}
+      />
+
       <div className="auth-shell">
         <div className="auth-side-panel">
           <div className="auth-side-glow glow-1" />
@@ -216,6 +331,11 @@ export default function Signup() {
                       />
                     </div>
                   </label>
+                </div>
+
+                <div className="auth-field">
+                  <span>Select Area</span>
+                  <AreaDropdown value={area} onChange={setArea} />
                 </div>
 
                 <div className="auth-row-2">

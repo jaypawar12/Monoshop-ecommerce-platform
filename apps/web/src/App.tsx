@@ -16,6 +16,7 @@ import Footer from "./components/Footer";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Profile from "./pages/Profile";
+import HandlerDashboard from "./pages/HandlerDashboard";
 import ActiveOrderBar from "./components/ActiveOrderBar";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -24,6 +25,21 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  return <>{children}</>;
+}
+
+function HandlerRoute({ children }: { children: ReactNode }) {
+  const { user } = useUserAuth();
+  const location = useLocation();
+
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (user.role !== "COMMUNITY_HANDLER") {
+    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;
@@ -154,6 +170,18 @@ export default function App() {
               <ProtectedRoute>
                 <Profile />
               </ProtectedRoute>
+            }
+          />
+
+          {/* Community Handler portal (user storefront side) */}
+          <Route
+            path="/handler"
+            element={
+              <HandlerRoute>
+                <UserLayout>
+                  <HandlerDashboard />
+                </UserLayout>
+              </HandlerRoute>
             }
           />
 

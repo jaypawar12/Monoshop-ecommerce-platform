@@ -9,16 +9,17 @@
   overflow: hidden;
 }
 
-/* Blurred grocery background image */
-.auth-page::before {
-  content: "";
+/* Blurred grocery background image layer (imported directly in TSX) */
+.auth-bg-layer {
   position: fixed;
   inset: -12px;
-  background: url("https://lh3.googleusercontent.com/rd-gg/AATV_T6MAs3tWnsktV8DPjET4SLdmDcF3mVhoALJFWUIXGzNIoFZXbV4zIIGhhqe5OkP1rd2n8LhWuYQEu2CtfHtdabrcpaH4pzewgf7sKlU7z67PnhFZyG5ccRxVQXD9TZnfQ_ka1wWe26Me4O3sq4YgUzAgmaG1nNFDgQU6V-3BmsqMjEIrCi9mW-85mBIR26Dyy3GPpn1FhkNuyIV0VOPy0M6AQs1qHnMqzxYEuhAsy760oGl4jbpgaqyinBFtRvWjSgW3fK9WSvKA1q5CO7bL9t9iZhhbwqMoo3X0KdY4v4yspXige59-e3VIGsdD4Kp7dUb8QFswQS1-zy6LUO_Jduoz7jyu9fWtvSDnKCFr1Us4jYLowEKuKnnOyHF54ibFLLtzuxqnKRG9_Ubz1cDbRblRnixZ2qT6UBGnPcUP695C5zEczLX0XQx0jhf861NYFlaInqc3x5ijciph7X5Qt08LlFinbquJgirxkNJYvLG-XSbpUFWc6dTyxThiiPSAcSATE1W1bMsVtRnLmbmfWh36rkocw2-oMTmVGziTYjX_3yRms4YNPjvVzQjlPSUj0uzWZMGaAGSxZQzjvfYmCLuM2efZKJvtT6dsqms4hO-V57dQQ_mFgNBJj-FMfErn4NYDY2LrUdT2usVCfJ9qNMCyPeMx-yg-crDp29y8GgKqHtnbKVoWGS7YBkqBHrjwCKphuTVU_38FQwxND4DIueXfb4Hoc9so3rLIv9UpCOwebq4UXZMhSwtQb8Yx1s3xPy5YFtozlTSl1ZWcwlZ5LpMbnr67D9chNUH7kZlkxaoaydBWojwMRfWqgodKUch3BMpy8_h_k4of5gxGTRMBHAr8G_TN2I3GgZjvhBvFc0AuKbRT39pgERToAkBbm1QJlwFnjbQjlx8xYLZlMll74e1LN9dwZKnNtW7ZIeRCYXY_B1tbTtMX55gz0ris-P6Pis7bqB-OKNxngFxJs7Xqbj_-M7DaO8HyEFAfmI-jGy_2BlTp9IKTkW74fxD4QG3FMOLPr3f8tliRKwlpvFNLUHQwIJ4ho-kaFPBKsG_2VZBL8lkgfWngP7T9j6n7noHp048p7NE5XZUuxMmre8EMH1McprD3yx9URex7b1t6cl88V8_VuUaBNatDw2Z41aXXNH9sFP0jCXkVRksg6AWQV0MZvzF7DFSuyyq0JBvb1cIC3WQ6QDaFPCdBMx6r5OM3KAsR3a_iX_-_Lm7mOp_lIOE7Ju4paPZv1Wn3-YpW2OgWSBw67ShypPn2dgOXIsUbQNZimT1RlJXaAwbbcueLiexyqN1ga-v5Dc2UfuhP7yPDXpVOVeVlI61wXEvV7A0aC34BWNlkwaLN5u4a-vDeNQyl8o4lRlP29h5PeAgTmYMbmTt9wAJuBMWu9Fxi_xq6IK_Sbc3wsuZJV5GRQxCq-nqGEJctLd5hKCNV_-PwrEDHXHU9w4NidwtwE5mnjE6=s1344-rw")
-    center / cover no-repeat;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   filter: blur(8px);
   transform: scale(1.06);
   z-index: 0;
+  pointer-events: none;
 }
 
 /* Soft warm dark overlay for clean contrast */
@@ -32,14 +33,12 @@
     rgba(153, 27, 27, 0.34) 100%
   );
   z-index: 1;
+  pointer-events: none;
 }
 
 .auth-shell {
   position: relative;
   z-index: 2;
-}
-
-.auth-shell {
   width: 100%;
   max-width: 980px;
   min-height: 600px;
@@ -293,6 +292,162 @@
   border-color: var(--primary);
   background: var(--surface);
   box-shadow: 0 0 0 3px var(--primary-50);
+}
+
+/* ---------- Custom Area Dropdown (max-height: 300px) ---------- */
+.area-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.area-dropdown-trigger {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 36px 11px 38px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 500;
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.area-dropdown-trigger.is-empty {
+  color: var(--text-muted);
+}
+
+.area-dropdown-trigger:hover {
+  border-color: var(--primary);
+}
+
+.area-dropdown-trigger.is-open,
+.area-dropdown-trigger:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--primary-50);
+}
+
+.area-dropdown-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.area-dropdown-chevron {
+  position: absolute;
+  right: 12px;
+  color: var(--text-muted);
+  transition: transform 0.18s ease;
+  pointer-events: none;
+}
+
+.area-dropdown-chevron.rotate {
+  transform: rotate(180deg);
+}
+
+.area-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 28px rgba(46, 29, 24, 0.16);
+  max-height: 300px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.area-dropdown-search {
+  position: relative;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.area-search-icon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.area-dropdown-search input {
+  width: 100%;
+  padding: 7px 10px 7px 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.area-dropdown-search input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.area-dropdown-list {
+  overflow-y: auto;
+  padding: 4px;
+  max-height: 160px;
+}
+
+.area-dropdown-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.area-dropdown-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.area-dropdown-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.area-dropdown-option:hover {
+  background: var(--bg);
+}
+
+.area-dropdown-option.selected {
+  background: var(--primary-50);
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+.area-dropdown-empty {
+  padding: 14px 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .auth-eye-btn {

@@ -143,6 +143,13 @@
   cursor: not-allowed;
 }
 
+.role-select-wrap.handler {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+
 /* ---------- Expandable Approval Note ---------- */
 .note-col {
   min-width: 200px;

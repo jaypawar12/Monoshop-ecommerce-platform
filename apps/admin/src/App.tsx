@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { Menu, ShoppingBag, Users } from "lucide-react";
+import { Menu, ShoppingBag } from "lucide-react";
 import { AuthProvider } from "./context/AuthContext";
 import AdminGuard from "./components/AdminGuard";
 import AdminNavbar from "./components/AdminNavbar";
@@ -11,6 +11,7 @@ import Orders from "./pages/Orders";
 import OrderDetail from "./pages/OrderDetail";
 import Categories from "./pages/Categories";
 import AdminUsersTab from "./pages/AdminUsersTab";
+import AdminsTab from "./pages/AdminsTab";
 
 function Layout({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -98,7 +99,17 @@ export default function App() {
             element={
               <AdminGuard>
                 <Layout>
-                  <AdminUsersTab/>
+                  <AdminUsersTab />
+                </Layout>
+              </AdminGuard>
+            }
+          />
+          <Route
+            path="/admins"
+            element={
+              <AdminGuard>
+                <Layout>
+                  <AdminsTab />
                 </Layout>
               </AdminGuard>
             }

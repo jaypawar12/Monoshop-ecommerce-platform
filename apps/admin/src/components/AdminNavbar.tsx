@@ -5,10 +5,10 @@ import {
   ReceiptText,
   ExternalLink,
   LogOut,
-  ShoppingBag,
   X,
   Tags,
   Users,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import logo from "../assets/images/logo.png";
@@ -19,8 +19,9 @@ interface AdminNavbarProps {
 }
 
 export default function AdminNavbar({ isOpen, onClose }: AdminNavbarProps) {
-  const { email, logout } = useAuth();
+  const { email, role, logout } = useAuth();
   const nav = useNavigate();
+  const isSuperAdmin = role === "SUPER_ADMIN";
 
   const handleLogout = () => {
     logout();
@@ -45,7 +46,9 @@ export default function AdminNavbar({ isOpen, onClose }: AdminNavbarProps) {
               </span>
               <div>
                 <div className="brand-name">MonoShop</div>
-                <span className="brand-role">Admin Dashboard</span>
+                <span className="brand-role">
+                  {isSuperAdmin ? "Super Admin" : "Admin Dashboard"}
+                </span>
               </div>
             </Link>
             <button
@@ -73,6 +76,11 @@ export default function AdminNavbar({ isOpen, onClose }: AdminNavbarProps) {
             <NavLink to="/users" onClick={onClose}>
               <Users size={18} /> Users
             </NavLink>
+            {isSuperAdmin && (
+              <NavLink to="/admins" onClick={onClose}>
+                <ShieldCheck size={18} /> Admins
+              </NavLink>
+            )}
             <a
               href="http://localhost:5173"
               target="_blank"

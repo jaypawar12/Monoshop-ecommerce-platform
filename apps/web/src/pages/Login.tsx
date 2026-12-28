@@ -12,6 +12,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { useUserAuth } from '../context/UserAuthContext';
+import authBgImg from '../assets/images/auth-bg-img.webp';
 
 type FromSource = string | { pathname?: string } | undefined;
 
@@ -27,7 +28,6 @@ function resolveFromPath(from: FromSource): string {
   }
   return '/';
 }
-
 
 export default function Login() {
   const { login } = useUserAuth();
@@ -65,6 +65,11 @@ export default function Login() {
 
   return (
     <div className="auth-page">
+      <div
+        className="auth-bg-layer"
+        style={{ backgroundImage: `url(${authBgImg})` }}
+      />
+
       <div className="auth-shell">
         <div className="auth-side-panel">
           <div className="auth-side-glow glow-1" />

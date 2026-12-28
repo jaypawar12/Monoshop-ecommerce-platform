@@ -6,7 +6,9 @@ import type { Order } from '@mono/types';
 import { ORDER_STATUS_LABELS } from '@mono/types';
 import { useUserAuth } from '../context/UserAuthContext';
 
-const LAST_PHONE_KEY = 'ms_last_phone';
+function normalizePhone(value?: string | null): string {
+  return (value ?? '').replace(/\D/g, '');
+}
 
 function isActiveOrder(order: Order): boolean {
   return order.status !== 'DELIVERED' && order.status !== 'CANCELLED';
@@ -18,10 +20,11 @@ export default function ActiveOrderBar() {
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [dismissedId, setDismissedId] = useState<string | null>(null);
 
-  const phone = user?.phone?.trim() || localStorage.getItem(LAST_PHONE_KEY)?.trim() || '';
+  const phone = user?.phone?.trim() || '';
+  const userDigits = normalizePhone(phone);
 
   useEffect(() => {
-    if (!phone) {
+    if (!user || !userDigits) {
       setActiveOrder(null);
       return;
     }
@@ -32,24 +35,29 @@ export default function ActiveOrderBar() {
       try {
         const orders = await fetchOrdersByPhone(phone);
         if (cancelled) return;
-        const latestActive = orders.find(isActiveOrder) ?? null;
+        const latestActive =
+          orders.find(
+            (o) =>
+              isActiveOrder(o) &&
+              normalizePhone(o.phone) === userDigits
+          ) ?? null;
         setActiveOrder(latestActive);
       } catch {
         // silent fail so navbar stays clean if API is momentarily down
       }
     };
 
-    load();
-    const interval = setInterval(load, 8000);
+    void load();
+    const interval = setInterval(() => void load(), 8000);
 
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [phone, location.pathname]);
+  }, [user, phone, userDigits, location.pathname]);
 
-  // Hide if no active order, user closed it, or already viewing that order's live tracking page
-  if (!activeOrder) return null;
+  // Hide if logged out, no active order, user closed it, or already viewing that order's tracking page
+  if (!user || !activeOrder) return null;
   if (dismissedId === activeOrder.id) return null;
   if (location.pathname === `/track/${activeOrder.id}`) return null;
 

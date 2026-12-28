@@ -1,9 +1,9 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { updateUserProfile, userLogin, userSignup } from '@mono/api-client';
-import type { User } from '@mono/types';
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { updateUserProfile, userLogin, userSignup } from "@mono/api-client";
+import type { Area, User } from "@mono/types";
 
-const USER_KEY = 'ms_user';
-const PHONE_KEY = 'ms_last_phone';
+const USER_KEY = "ms_user";
+const PHONE_KEY = "ms_last_phone";
 
 interface UserAuthContextValue {
   user: User | null;
@@ -12,12 +12,14 @@ interface UserAuthContextValue {
     name: string;
     email: string;
     phone: string;
+    area: Area;
     password: string;
   }) => Promise<User>;
   updateProfile: (data: {
     name?: string;
     phone?: string;
     address?: string;
+    area?: Area;
   }) => Promise<User>;
   logout: () => void;
 }
@@ -54,6 +56,7 @@ export function UserAuthProvider({ children }: { children: ReactNode }) {
     name: string;
     email: string;
     phone: string;
+    area: Area;
     password: string;
   }) => {
     const res = await userSignup(data);
@@ -65,8 +68,9 @@ export function UserAuthProvider({ children }: { children: ReactNode }) {
     name?: string;
     phone?: string;
     address?: string;
+    area?: Area;
   }) => {
-    if (!user) throw new Error('Not logged in');
+    if (!user) throw new Error("Not logged in");
     const res = await updateUserProfile(user.id, data);
     saveSession(res.user);
     return res.user;
@@ -75,6 +79,8 @@ export function UserAuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setUser(null);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(PHONE_KEY);
+    localStorage.removeItem("ms_cart");
   };
 
   return (
@@ -88,6 +94,6 @@ export function UserAuthProvider({ children }: { children: ReactNode }) {
 
 export function useUserAuth() {
   const ctx = useContext(UserAuthContext);
-  if (!ctx) throw new Error('useUserAuth must be used inside UserAuthProvider');
+  if (!ctx) throw new Error("useUserAuth must be used inside UserAuthProvider");
   return ctx;
 }
